@@ -1,7 +1,7 @@
 # Galaxy View
 
 <p align="center">
-  <strong>Visualize your agentic system in one universe.</strong><br />
+  <strong>Visualize your multi agent system as a universe.</strong><br />
   An open-source, framework-agnostic interactive visualizer for any multi-agent system — powered by a clean JSON schema.
 </p>
 
