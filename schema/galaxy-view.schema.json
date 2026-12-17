@@ -34,7 +34,7 @@
     },
     "stars": {
       "type": "array",
-      "description": "Physical or cloud machines (hosts, Dev Boxes, GPU servers, laptops).",
+      "description": "Physical or cloud machines (hosts, cloud VMs, GPU servers, laptops).",
       "items": {
         "type": "object",
         "required": [
@@ -70,7 +70,7 @@
           },
           "specs": {
             "type": "string",
-            "description": "Hardware or OS summary (e.g. '32c \u00b7 64GB \u00b7 WSL2 + Docker')"
+            "description": "Hardware or OS summary (e.g. '32c \u00b7 64GB \u00b7 Linux + Docker')"
           },
           "region": {
             "type": "string"

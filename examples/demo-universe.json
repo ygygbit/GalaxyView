@@ -57,7 +57,7 @@
     },
     {
       "id": "star-worker-a",
-      "name": "devbox-rust-01",
+      "name": "worker-rust-01",
       "role": "worker",
       "status": "online",
       "specs": "32c \u00b7 128GB \u00b7 Linux + Docker",
@@ -107,7 +107,7 @@
     },
     {
       "id": "star-worker-b",
-      "name": "devbox-eval-02",
+      "name": "worker-eval-02",
       "role": "compute",
       "status": "online",
       "specs": "16c \u00b7 64GB \u00b7 Docker Desktop",
@@ -141,7 +141,7 @@
       "planets": [
         {
           "id": "planet-operator",
-          "name": "Operator Copilot",
+          "name": "Operator Assistant",
           "agent": "Interactive CLI",
           "status": "idle",
           "task": "Standing by for human approvals",
@@ -168,7 +168,7 @@
     {
       "from": "star-core",
       "to": "star-edge",
-      "label": "Dev Tunnel \u00b7 SSE",
+      "label": "Secure Tunnel \u00b7 SSE",
       "kind": "stream",
       "status": "degraded"
     },

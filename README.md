@@ -39,7 +39,7 @@ Any multi-agent architecture — whether Copilot CLI, Claude Code, Codex, LangGr
 
 | Celestial Body | Meaning | Examples |
 | :--- | :--- | :--- |
-| **★ Star** | Physical or cloud machine | Dev Box, GPU server, cloud VM, developer laptop |
+| **★ Star** | Physical or cloud machine | cloud VM, GPU server, cloud VM, developer laptop |
 | **● Planet** | Running agent session orbiting a Star | Coding agent, coordinator loop, reviewer, eval worker |
 | **◆ Satellite** | Runtime environment orbiting a Planet | Docker container, git worktree, sandbox, Playwright browser, DB |
 | **⇢ Connection** | Typed link between any two IDs | P2P mesh, task dispatch, SSE stream, live UI proxy |
@@ -70,7 +70,7 @@ Export a JSON payload conforming to [`schema/galaxy-view.schema.json`](schema/ga
   "stars": [
     {
       "id": "star-1",
-      "name": "devbox-01",
+      "name": "worker-node-01",
       "role": "coordinator",
       "status": "online",
       "specs": "32c · 64GB · Linux + Docker",
