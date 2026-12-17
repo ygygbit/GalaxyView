@@ -1,0 +1,197 @@
+{
+  "version": "1.0",
+  "universe": {
+    "name": "Agentic Engineering Universe",
+    "subtitle": "Stars = Physical Machines \u00b7 Planets = Running Agent Sessions \u00b7 Satellites = Runtime Environments",
+    "updatedAt": "2026-12-17T15:00:00Z"
+  },
+  "stars": [
+    {
+      "id": "star-core",
+      "name": "core-orchestrator-01",
+      "role": "coordinator",
+      "status": "online",
+      "specs": "16c \u00b7 64GB \u00b7 Control Plane",
+      "region": "us-west-2",
+      "planets": [
+        {
+          "id": "planet-supervisor",
+          "name": "Supervisor Loop",
+          "agent": "Event-Driven Orchestrator",
+          "status": "running",
+          "task": "Dispatching 4 parallel parity tasks across fleet",
+          "satellites": [
+            {
+              "id": "sat-kanban-db",
+              "name": "SQLite WAL Board",
+              "kind": "database",
+              "status": "healthy",
+              "endpoint": "127.0.0.1:4317/v1/board"
+            },
+            {
+              "id": "sat-pr-sensor",
+              "name": "Zero-LLM PR Sensor",
+              "kind": "service",
+              "status": "running",
+              "endpoint": "5m REST delta poller"
+            }
+          ]
+        },
+        {
+          "id": "planet-reviewer",
+          "name": "Goal-Mode Judge",
+          "agent": "Verification Agent",
+          "status": "review",
+          "task": "Auditing PR acceptance criteria & test coverage",
+          "satellites": [
+            {
+              "id": "sat-browser",
+              "name": "Playwright Headless",
+              "kind": "browser",
+              "status": "running",
+              "endpoint": "CDP :9222"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "star-worker-a",
+      "name": "devbox-rust-01",
+      "role": "worker",
+      "status": "online",
+      "specs": "32c \u00b7 128GB \u00b7 Linux + Docker",
+      "region": "asia-east",
+      "planets": [
+        {
+          "id": "planet-coder-1",
+          "name": "Rust Telemetry Agent",
+          "agent": "Copilot CLI",
+          "status": "running",
+          "task": "Implement OpenAPI executor metrics + RED->GREEN tests",
+          "satellites": [
+            {
+              "id": "sat-wt-1",
+              "name": "wt/openapi-metrics",
+              "kind": "worktree",
+              "status": "healthy",
+              "endpoint": "/worktrees/openapi-metrics"
+            },
+            {
+              "id": "sat-docker-1",
+              "name": "rust-runtime:59136",
+              "kind": "container",
+              "status": "running",
+              "endpoint": "http://127.0.0.1:59136/",
+              "url": "http://127.0.0.1:59136/"
+            }
+          ]
+        },
+        {
+          "id": "planet-coder-2",
+          "name": "GenUI Parity Agent",
+          "agent": "Claude Code",
+          "status": "running",
+          "task": "Add GenuiRun span instrumentation",
+          "satellites": [
+            {
+              "id": "sat-wt-2",
+              "name": "wt/genui-telemetry",
+              "kind": "worktree",
+              "status": "healthy",
+              "endpoint": "/worktrees/genui-telemetry"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "star-worker-b",
+      "name": "devbox-eval-02",
+      "role": "compute",
+      "status": "online",
+      "specs": "16c \u00b7 64GB \u00b7 Docker Desktop",
+      "region": "asia-east",
+      "planets": [
+        {
+          "id": "planet-e2e",
+          "name": "E2E Validator Agent",
+          "agent": "Codex CLI",
+          "status": "ready",
+          "task": "Awaiting next build for live shadow replay",
+          "satellites": [
+            {
+              "id": "sat-sandbox-e2e",
+              "name": "isolated-sandbox:8765",
+              "kind": "sandbox",
+              "status": "healthy",
+              "endpoint": "http://127.0.0.1:8765/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "star-edge",
+      "name": "workstation-laptop",
+      "role": "edge",
+      "status": "degraded",
+      "specs": "12c \u00b7 32GB \u00b7 Windows 11",
+      "region": "local",
+      "planets": [
+        {
+          "id": "planet-operator",
+          "name": "Operator Copilot",
+          "agent": "Interactive CLI",
+          "status": "idle",
+          "task": "Standing by for human approvals",
+          "satellites": []
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "star-core",
+      "to": "star-worker-a",
+      "label": "P2P Mesh \u00b7 2 workers",
+      "kind": "mesh",
+      "status": "active"
+    },
+    {
+      "from": "star-core",
+      "to": "star-worker-b",
+      "label": "P2P Mesh \u00b7 E2E",
+      "kind": "mesh",
+      "status": "active"
+    },
+    {
+      "from": "star-core",
+      "to": "star-edge",
+      "label": "Dev Tunnel \u00b7 SSE",
+      "kind": "stream",
+      "status": "degraded"
+    },
+    {
+      "from": "planet-supervisor",
+      "to": "planet-coder-1",
+      "label": "Goal-Mode Dispatch",
+      "kind": "dispatch",
+      "status": "active"
+    },
+    {
+      "from": "planet-supervisor",
+      "to": "planet-coder-2",
+      "label": "Goal-Mode Dispatch",
+      "kind": "dispatch",
+      "status": "active"
+    },
+    {
+      "from": "planet-reviewer",
+      "to": "sat-docker-1",
+      "label": "Live UI Check",
+      "kind": "proxy",
+      "status": "active"
+    }
+  ]
+}

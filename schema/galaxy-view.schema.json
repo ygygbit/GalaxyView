@@ -1,0 +1,227 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ygygbit.github.io/GalaxyView/schema/galaxy-view.schema.json",
+  "title": "Galaxy View Schema",
+  "description": "Universal JSON schema for visualizing any multi-agent system as a living universe: Stars (physical/cloud machines), Planets (running agent sessions), Satellites (runtime environments, containers, sandboxes, worktrees), and typed Connections between them.",
+  "type": "object",
+  "required": [
+    "version",
+    "universe",
+    "stars"
+  ],
+  "properties": {
+    "version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "universe": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "stars": {
+      "type": "array",
+      "description": "Physical or cloud machines (hosts, Dev Boxes, GPU servers, laptops).",
+      "items": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "status"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "coordinator",
+              "worker",
+              "compute",
+              "edge",
+              "gateway"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "online",
+              "degraded",
+              "offline",
+              "unknown"
+            ]
+          },
+          "specs": {
+            "type": "string",
+            "description": "Hardware or OS summary (e.g. '32c \u00b7 64GB \u00b7 WSL2 + Docker')"
+          },
+          "region": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri"
+          },
+          "meta": {
+            "type": "object"
+          },
+          "planets": {
+            "type": "array",
+            "description": "Running agent sessions orbiting this physical machine.",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "name",
+                "status"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "agent": {
+                  "type": "string",
+                  "description": "Agent runtime or model (e.g. 'Copilot CLI', 'Claude Code', 'Codex', 'Custom')"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "running",
+                    "ready",
+                    "review",
+                    "blocked",
+                    "done",
+                    "idle"
+                  ]
+                },
+                "task": {
+                  "type": "string"
+                },
+                "url": {
+                  "type": "string",
+                  "format": "uri"
+                },
+                "meta": {
+                  "type": "object"
+                },
+                "satellites": {
+                  "type": "array",
+                  "description": "Running environments around a session (Docker containers, sandboxes, git worktrees, browsers, dev servers).",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "id",
+                      "name",
+                      "kind",
+                      "status"
+                    ],
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "container",
+                          "worktree",
+                          "sandbox",
+                          "browser",
+                          "service",
+                          "database"
+                        ]
+                      },
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "running",
+                          "starting",
+                          "healthy",
+                          "degraded",
+                          "stopped",
+                          "error"
+                        ]
+                      },
+                      "endpoint": {
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "string",
+                        "format": "uri"
+                      },
+                      "meta": {
+                        "type": "object"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "connections": {
+      "type": "array",
+      "description": "Explicit links between any Star, Planet, or Satellite IDs.",
+      "items": {
+        "type": "object",
+        "required": [
+          "from",
+          "to"
+        ],
+        "properties": {
+          "from": {
+            "type": "string"
+          },
+          "to": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "mesh",
+              "dispatch",
+              "stream",
+              "dependency",
+              "proxy"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "idle",
+              "degraded"
+            ]
+          }
+        }
+      }
+    }
+  }
+}

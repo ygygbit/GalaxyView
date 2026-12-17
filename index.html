@@ -1,0 +1,861 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Galaxy View — Visualize your agentic system in one universe</title>
+  <style>
+    :root {
+      --bg: #050914;
+      --panel: #0b1326;
+      --panel-2: #0f1a33;
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --cyan: #38bdf8;
+      --emerald: #34d399;
+      --violet: #a78bfa;
+      --amber: #f59e0b;
+      --red: #f87171;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%; overflow: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg); color: var(--text);
+    }
+    .app { display: flex; flex-direction: column; height: 100vh; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 10px 18px; border-bottom: 1px solid var(--border);
+      background: rgba(8, 14, 28, 0.92); backdrop-filter: blur(8px); flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 30px; height: 30px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #7dd3fc, #0284c7 65%, #0c4a6e);
+      box-shadow: 0 0 16px rgba(56, 189, 248, 0.45);
+      display: grid; place-items: center; font-size: 15px;
+    }
+    .brand h1 { margin: 0; font-size: 1rem; letter-spacing: 0.02em; }
+    .brand p { margin: 0; font-size: 0.76rem; color: var(--muted); }
+    .stats {
+      display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+      font-size: 0.78rem; padding: 5px 12px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.8); border: 1px solid var(--border);
+    }
+    .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    button, select {
+      background: rgba(15, 23, 42, 0.9); color: var(--text);
+      border: 1px solid var(--border); border-radius: 8px;
+      padding: 6px 10px; font-size: 0.78rem; cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    button:hover, select:hover { border-color: rgba(56, 189, 248, 0.55); background: rgba(30, 41, 59, 0.9); }
+    button.primary {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9); color: #041322;
+      font-weight: 600; border-color: transparent;
+    }
+    .main {
+      display: grid; grid-template-columns: 390px 1fr 290px;
+      flex: 1; min-height: 0; overflow: hidden;
+    }
+    .main.hide-editor { grid-template-columns: 0px 1fr 290px; }
+    .editor-pane {
+      display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+      border-right: 1px solid var(--border); background: var(--panel);
+    }
+    .pane-hdr {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 10px 12px; border-bottom: 1px solid var(--border);
+      font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+    }
+    .editor-actions { display: flex; gap: 5px; }
+    .editor-actions button { padding: 3px 8px; font-size: 0.72rem; }
+    #jsonEditor {
+      flex: 1; width: 100%; border: 0; outline: none; resize: none;
+      padding: 12px; background: #070d1c; color: #dbeafe;
+      font-family: "Cascadia Code", "Fira Code", Consolas, monospace;
+      font-size: 12.5px; line-height: 1.5; tab-size: 2;
+    }
+    .status-bar {
+      padding: 8px 12px; font-size: 0.75rem; border-top: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .status-ok { color: var(--emerald); }
+    .status-err { color: var(--red); }
+    .canvas-pane {
+      position: relative; overflow: hidden;
+      background: radial-gradient(circle at 50% 48%, #0f1e3d 0%, #060b18 76%);
+      user-select: none;
+    }
+    .canvas-pane svg { width: 100%; height: 100%; display: block; cursor: grab; }
+    .canvas-pane svg.dragging { cursor: grabbing; }
+    .legend {
+      position: absolute; left: 14px; bottom: 12px; display: flex; gap: 12px; flex-wrap: wrap;
+      font-size: 0.74rem; color: var(--muted); padding: 6px 12px; border-radius: 10px;
+      background: rgba(6, 11, 24, 0.78); border: 1px solid var(--border); pointer-events: none;
+    }
+    .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; vertical-align: middle; }
+    .inspector {
+      display: flex; flex-direction: column; min-height: 0; overflow-y: auto;
+      border-left: 1px solid var(--border); background: var(--panel); padding: 14px; gap: 12px;
+    }
+    .inspector h2 {
+      margin: 0; font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+    }
+    .card {
+      background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px;
+      font-size: 0.82rem;
+    }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px; width: fit-content;
+      padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; font-weight: 600;
+      background: rgba(56, 189, 248, 0.14); color: var(--cyan);
+    }
+    .kv { font-size: 0.78rem; color: var(--muted); }
+    .kv strong { color: var(--text); font-weight: 600; }
+    .link-btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      margin-top: 6px; padding: 7px 12px; border-radius: 8px; text-decoration: none;
+      font-size: 0.78rem; font-weight: 600;
+      background: linear-gradient(135deg, #10b981, #059669); color: #022c22;
+    }
+    .conn-list { display: flex; flex-direction: column; gap: 6px; }
+    .conn-item {
+      font-size: 0.75rem; padding: 6px 8px; border-radius: 7px;
+      background: rgba(15, 23, 42, 0.75); border: 1px solid var(--border);
+    }
+    @media (max-width: 1080px) {
+      .main { grid-template-columns: 1fr; grid-template-rows: 260px 1fr 200px; }
+      .main.hide-editor { grid-template-columns: 1fr; grid-template-rows: 0px 1fr 200px; }
+      .editor-pane { border-right: 0; border-bottom: 1px solid var(--border); }
+      .inspector { border-left: 0; border-top: 1px solid var(--border); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">✦</div>
+        <div>
+          <h1>Galaxy View</h1>
+          <p>Visualize your agentic system in one universe · Stars = Machines · Planets = Sessions · Satellites = Environments</p>
+        </div>
+      </div>
+      <div class="stats" id="statsBar">Loading universe...</div>
+      <div class="controls">
+        <select id="presetSelect" aria-label="Load preset">
+          <option value="demo">Preset: Agentic Engineering Fleet</option>
+          <option value="minimal">Preset: Single Machine Starter</option>
+          <option value="swarm">Preset: Distributed Research Swarm</option>
+        </select>
+        <button id="toggleEditorBtn">Hide Schema</button>
+        <button id="toggleOrbitBtn">Pause Orbits</button>
+        <button id="zoomInBtn" title="Zoom In">+</button>
+        <button id="zoomOutBtn" title="Zoom Out">−</button>
+        <button id="resetBtn" title="Reset View">Reset</button>
+      </div>
+    </header>
+
+    <div class="main" id="mainGrid">
+      <aside class="editor-pane">
+        <div class="pane-hdr">
+          <span>Live JSON Data Schema</span>
+          <div class="editor-actions">
+            <button id="formatBtn">Format</button>
+            <button id="copyBtn">Copy</button>
+            <button id="resetDataBtn">Reset</button>
+          </div>
+        </div>
+        <textarea id="jsonEditor" spellcheck="false" aria-label="Galaxy View JSON Data"></textarea>
+        <div class="status-bar">
+          <span id="parseStatus" class="status-ok">✓ Valid Galaxy View v1.0 schema</span>
+          <span style="color:var(--muted)">Edits render live</span>
+        </div>
+      </aside>
+
+      <main class="canvas-pane">
+        <svg id="galaxySvg" viewBox="0 0 1120 680" aria-label="Interactive Agent Galaxy">
+          <defs>
+            <filter id="starGlow" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="7" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="softGlow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="3.5" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+          </defs>
+          <g id="bgLayer"></g>
+          <g id="worldLayer"></g>
+        </svg>
+        <div class="legend">
+          <span><i class="dot" style="background:#38bdf8;box-shadow:0 0 6px #38bdf8"></i>Star (Physical Machine)</span>
+          <span><i class="dot" style="background:#34d399"></i>Planet (Running Session)</span>
+          <span><i class="dot" style="background:#a78bfa"></i>Planet (Review)</span>
+          <span><span style="color:#fbbf24;margin-right:4px">◆</span>Satellite (Container / Worktree / Sandbox)</span>
+          <span>Scroll to zoom · Drag to pan · Click any body to inspect</span>
+        </div>
+      </main>
+
+      <aside class="inspector" id="inspector">
+        <h2>Telemetry Inspector</h2>
+        <div class="card">
+          <div style="color:var(--muted)">
+            Click any <strong>Star</strong> (machine), <strong>Planet</strong> (running session), or <strong>Satellite</strong> (environment) to inspect its live schema properties and connections.
+          </div>
+        </div>
+        <h2>Hierarchy Model</h2>
+        <div class="card">
+          <div class="kv"><strong>★ Star</strong> — Physical or cloud machine (Dev Box, GPU host, laptop)</div>
+          <div class="kv"><strong>● Planet</strong> — Running agent session orbiting its host Star</div>
+          <div class="kv"><strong>◆ Satellite</strong> — Runtime environment orbiting a session (Docker container, worktree, sandbox, browser)</div>
+          <div class="kv"><strong>⇢ Connection</strong> — Typed link between any two IDs (mesh, dispatch, stream, proxy)</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const PRESETS = {
+      demo: {
+  "version": "1.0",
+  "universe": {
+    "name": "Agentic Engineering Universe",
+    "subtitle": "Stars = Physical Machines \u00b7 Planets = Running Agent Sessions \u00b7 Satellites = Runtime Environments",
+    "updatedAt": "2026-12-17T15:00:00Z"
+  },
+  "stars": [
+    {
+      "id": "star-core",
+      "name": "core-orchestrator-01",
+      "role": "coordinator",
+      "status": "online",
+      "specs": "16c \u00b7 64GB \u00b7 Control Plane",
+      "region": "us-west-2",
+      "planets": [
+        {
+          "id": "planet-supervisor",
+          "name": "Supervisor Loop",
+          "agent": "Event-Driven Orchestrator",
+          "status": "running",
+          "task": "Dispatching 4 parallel parity tasks across fleet",
+          "satellites": [
+            {
+              "id": "sat-kanban-db",
+              "name": "SQLite WAL Board",
+              "kind": "database",
+              "status": "healthy",
+              "endpoint": "127.0.0.1:4317/v1/board"
+            },
+            {
+              "id": "sat-pr-sensor",
+              "name": "Zero-LLM PR Sensor",
+              "kind": "service",
+              "status": "running",
+              "endpoint": "5m REST delta poller"
+            }
+          ]
+        },
+        {
+          "id": "planet-reviewer",
+          "name": "Goal-Mode Judge",
+          "agent": "Verification Agent",
+          "status": "review",
+          "task": "Auditing PR acceptance criteria & test coverage",
+          "satellites": [
+            {
+              "id": "sat-browser",
+              "name": "Playwright Headless",
+              "kind": "browser",
+              "status": "running",
+              "endpoint": "CDP :9222"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "star-worker-a",
+      "name": "devbox-rust-01",
+      "role": "worker",
+      "status": "online",
+      "specs": "32c \u00b7 128GB \u00b7 Linux + Docker",
+      "region": "asia-east",
+      "planets": [
+        {
+          "id": "planet-coder-1",
+          "name": "Rust Telemetry Agent",
+          "agent": "Copilot CLI",
+          "status": "running",
+          "task": "Implement OpenAPI executor metrics + RED->GREEN tests",
+          "satellites": [
+            {
+              "id": "sat-wt-1",
+              "name": "wt/openapi-metrics",
+              "kind": "worktree",
+              "status": "healthy",
+              "endpoint": "/worktrees/openapi-metrics"
+            },
+            {
+              "id": "sat-docker-1",
+              "name": "rust-runtime:59136",
+              "kind": "container",
+              "status": "running",
+              "endpoint": "http://127.0.0.1:59136/",
+              "url": "http://127.0.0.1:59136/"
+            }
+          ]
+        },
+        {
+          "id": "planet-coder-2",
+          "name": "GenUI Parity Agent",
+          "agent": "Claude Code",
+          "status": "running",
+          "task": "Add GenuiRun span instrumentation",
+          "satellites": [
+            {
+              "id": "sat-wt-2",
+              "name": "wt/genui-telemetry",
+              "kind": "worktree",
+              "status": "healthy",
+              "endpoint": "/worktrees/genui-telemetry"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "star-worker-b",
+      "name": "devbox-eval-02",
+      "role": "compute",
+      "status": "online",
+      "specs": "16c \u00b7 64GB \u00b7 Docker Desktop",
+      "region": "asia-east",
+      "planets": [
+        {
+          "id": "planet-e2e",
+          "name": "E2E Validator Agent",
+          "agent": "Codex CLI",
+          "status": "ready",
+          "task": "Awaiting next build for live shadow replay",
+          "satellites": [
+            {
+              "id": "sat-sandbox-e2e",
+              "name": "isolated-sandbox:8765",
+              "kind": "sandbox",
+              "status": "healthy",
+              "endpoint": "http://127.0.0.1:8765/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "star-edge",
+      "name": "workstation-laptop",
+      "role": "edge",
+      "status": "degraded",
+      "specs": "12c \u00b7 32GB \u00b7 Windows 11",
+      "region": "local",
+      "planets": [
+        {
+          "id": "planet-operator",
+          "name": "Operator Copilot",
+          "agent": "Interactive CLI",
+          "status": "idle",
+          "task": "Standing by for human approvals",
+          "satellites": []
+        }
+      ]
+    }
+  ],
+  "connections": [
+    {
+      "from": "star-core",
+      "to": "star-worker-a",
+      "label": "P2P Mesh \u00b7 2 workers",
+      "kind": "mesh",
+      "status": "active"
+    },
+    {
+      "from": "star-core",
+      "to": "star-worker-b",
+      "label": "P2P Mesh \u00b7 E2E",
+      "kind": "mesh",
+      "status": "active"
+    },
+    {
+      "from": "star-core",
+      "to": "star-edge",
+      "label": "Dev Tunnel \u00b7 SSE",
+      "kind": "stream",
+      "status": "degraded"
+    },
+    {
+      "from": "planet-supervisor",
+      "to": "planet-coder-1",
+      "label": "Goal-Mode Dispatch",
+      "kind": "dispatch",
+      "status": "active"
+    },
+    {
+      "from": "planet-supervisor",
+      "to": "planet-coder-2",
+      "label": "Goal-Mode Dispatch",
+      "kind": "dispatch",
+      "status": "active"
+    },
+    {
+      "from": "planet-reviewer",
+      "to": "sat-docker-1",
+      "label": "Live UI Check",
+      "kind": "proxy",
+      "status": "active"
+    }
+  ]
+},
+      minimal: {
+        version: "1.0",
+        universe: {
+          name: "Local Developer Star",
+          subtitle: "Minimal 1-star setup with one coding session and two local environments"
+        },
+        stars: [
+          {
+            id: "star-local",
+            name: "my-workstation",
+            role: "coordinator",
+            status: "online",
+            specs: "16c · 32GB · Localhost",
+            planets: [
+              {
+                id: "planet-main",
+                name: "Coding Agent",
+                agent: "Copilot CLI",
+                status: "running",
+                task: "Building Galaxy View open-source playground",
+                satellites: [
+                  { id: "sat-wt", name: "git-worktree", kind: "worktree", status: "healthy", endpoint: "/src/galaxy-view" },
+                  { id: "sat-dev", name: "vite-preview:5173", kind: "container", status: "running", endpoint: "http://127.0.0.1:5173" }
+                ]
+              }
+            ]
+          }
+        ],
+        connections: []
+      },
+      swarm: {
+        version: "1.0",
+        universe: {
+          name: "Distributed Research Swarm",
+          subtitle: "Coordinator dispatching parallel retrieval, synthesis, and evaluation agents"
+        },
+        stars: [
+          {
+            id: "star-hub",
+            name: "swarm-hub-east",
+            role: "coordinator",
+            status: "online",
+            specs: "8c · 32GB · Gateway",
+            planets: [
+              {
+                id: "p-lead",
+                name: "Lead Planner",
+                agent: "Orchestrator",
+                status: "running",
+                task: "Coordinating 3 research tracks",
+                satellites: [
+                  { id: "s-vec", name: "Vector Store", kind: "database", status: "healthy", endpoint: "qdrant:6333" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "star-gpu-1",
+            name: "gpu-node-a100",
+            role: "compute",
+            status: "online",
+            specs: "8x A100 · CUDA 12.6",
+            planets: [
+              {
+                id: "p-eval",
+                name: "Benchmark Runner",
+                agent: "Eval Worker",
+                status: "running",
+                task: "Running SWE-bench suite",
+                satellites: [
+                  { id: "s-vllm", name: "vLLM Engine", kind: "container", status: "running", endpoint: ":8000/v1" },
+                  { id: "s-box", name: "Docker Sandbox", kind: "sandbox", status: "healthy", endpoint: "isolated" }
+                ]
+              }
+            ]
+          },
+          {
+            id: "star-web-2",
+            name: "browser-node-02",
+            role: "worker",
+            status: "online",
+            specs: "16c · 64GB · Playwright Fleet",
+            planets: [
+              {
+                id: "p-crawl",
+                name: "Web Researcher",
+                agent: "Browser Agent",
+                status: "review",
+                task: "Validating citations from 12 docs",
+                satellites: [
+                  { id: "s-edge", name: "Edge MCP", kind: "browser", status: "running", endpoint: "CDP" }
+                ]
+              }
+            ]
+          }
+        ],
+        connections: [
+          { from: "star-hub", to: "star-gpu-1", label: "gRPC Mesh", kind: "mesh", status: "active" },
+          { from: "star-hub", to: "star-web-2", label: "WebSocket Mesh", kind: "mesh", status: "active" },
+          { from: "p-lead", to: "p-eval", label: "Eval Job", kind: "dispatch", status: "active" },
+          { from: "p-lead", to: "p-crawl", label: "Research Task", kind: "dispatch", status: "active" },
+          { from: "p-crawl", to: "s-vec", label: "Upsert Chunks", kind: "stream", status: "active" }
+        ]
+      }
+    };
+
+    const STAR_COLORS = { online: "#38bdf8", degraded: "#f59e0b", offline: "#64748b", unknown: "#94a3b8" };
+    const PLANET_COLORS = { running: "#34d399", ready: "#60a5fa", review: "#a78bfa", blocked: "#f87171", done: "#94a3b8", idle: "#64748b" };
+    const SAT_COLORS = { running: "#fbbf24", healthy: "#34d399", starting: "#38bdf8", degraded: "#f59e0b", stopped: "#64748b", error: "#f87171" };
+
+    const svgNS = "http://www.w3.org/2000/svg";
+    const editor = document.getElementById("jsonEditor");
+    const parseStatus = document.getElementById("parseStatus");
+    const statsBar = document.getElementById("statsBar");
+    const bgLayer = document.getElementById("bgLayer");
+    const worldLayer = document.getElementById("worldLayer");
+    const svg = document.getElementById("galaxySvg");
+    const inspector = document.getElementById("inspector");
+
+    let currentData = PRESETS.demo;
+    let selectedId = null;
+    let zoom = 1, pan = { x: 0, y: 0 };
+    let dragging = false, dragStart = { x: 0, y: 0, px: 0, py: 0 };
+    let orbiting = true;
+    let tick = 0;
+
+    function el(tag, attrs = {}, text = null) {
+      const node = document.createElementNS(svgNS, tag);
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, String(v));
+      if (text !== null) node.textContent = text;
+      return node;
+    }
+
+    // Deterministic background starfield
+    for (let i = 0; i < 95; i++) {
+      bgLayer.appendChild(el("circle", {
+        cx: (i * 197 + 43) % 1120,
+        cy: (i * 131 + 29) % 680,
+        r: ((i % 3) * 0.55 + 0.55).toFixed(2),
+        fill: "#cbd5e1",
+        opacity: (0.18 + ((i * 17) % 55) / 100).toFixed(2)
+      }));
+    }
+
+    function validateData(obj) {
+      if (!obj || typeof obj !== "object") return "Root must be a JSON object";
+      if (!Array.isArray(obj.stars)) return "Missing required 'stars' array";
+      for (const s of obj.stars) {
+        if (!s.id || !s.name) return "Every star requires 'id' and 'name'";
+        if (s.planets && !Array.isArray(s.planets)) return `Star '${s.id}' planets must be an array`;
+      }
+      if (obj.connections && !Array.isArray(obj.connections)) return "'connections' must be an array";
+      return null;
+    }
+
+    function computePositions(data, t) {
+      const stars = data.stars || [];
+      const cx = 560, cy = 340;
+      const nodes = new Map();
+      const starPositions = stars.map((star, idx) => {
+        let x = cx, y = cy, r = 30;
+        if (stars.length > 1 && idx > 0) {
+          const count = stars.length - 1;
+          const angle = ((idx - 1) / count) * Math.PI * 2 - Math.PI / 6;
+          const dist = stars.length <= 4 ? 275 : 300;
+          x = cx + Math.cos(angle) * dist;
+          y = cy + Math.sin(angle) * dist * 0.84;
+          r = 24;
+        }
+        const entry = { type: "star", data: star, x, y, r };
+        nodes.set(star.id, entry);
+        return entry;
+      });
+
+      const planetPositions = [];
+      const satPositions = [];
+
+      starPositions.forEach((sp, sIdx) => {
+        const planets = sp.data.planets || [];
+        planets.forEach((pl, pIdx) => {
+          const orbitR = sp.r + 62 + (pIdx % 2) * 28;
+          // Start planets cleanly away from the bottom 90-degree star-label zone
+          const baseAngle = (pIdx / Math.max(1, planets.length)) * Math.PI * 2 - Math.PI * 0.65 + sIdx * 0.7;
+          const speed = pl.status === "running" ? 0.008 : 0.002;
+          const angle = baseAngle + t * speed;
+          const px = sp.x + Math.cos(angle) * orbitR;
+          const py = sp.y + Math.sin(angle) * orbitR;
+          const pr = 9.5;
+          const pEntry = { type: "planet", data: pl, star: sp.data, x: px, y: py, r: pr, orbitR, cx: sp.x, cy: sp.y, angle };
+          nodes.set(pl.id, pEntry);
+          planetPositions.push(pEntry);
+
+          const sats = pl.satellites || [];
+          sats.forEach((sat, kIdx) => {
+            const sOrbitR = 25 + (kIdx % 2) * 7;
+            const sAngle = (kIdx / Math.max(1, sats.length)) * Math.PI * 2 + t * 0.022 + kIdx * 1.1;
+            const sx = px + Math.cos(sAngle) * sOrbitR;
+            const sy = py + Math.sin(sAngle) * sOrbitR;
+            const sEntry = { type: "satellite", data: sat, planet: pl, star: sp.data, x: sx, y: sy, r: 5.5, orbitR: sOrbitR, cx: px, cy: py };
+            nodes.set(sat.id, sEntry);
+            satPositions.push(sEntry);
+          });
+        });
+      });
+
+      return { nodes, starPositions, planetPositions, satPositions };
+    }
+
+    function updateStats(data) {
+      const stars = data.stars || [];
+      const onlineStars = stars.filter(s => s.status === "online").length;
+      const planets = stars.flatMap(s => s.planets || []);
+      const runningPlanets = planets.filter(p => p.status === "running").length;
+      const sats = planets.flatMap(p => p.satellites || []);
+      const conns = (data.connections || []).length;
+      statsBar.innerHTML =
+        `<span style="color:#38bdf8">★ ${onlineStars}/${stars.length} stars</span>` +
+        `<span style="color:#34d399">● ${runningPlanets}/${planets.length} sessions running</span>` +
+        `<span style="color:#fbbf24">◆ ${sats.length} environments</span>` +
+        `<span style="color:#94a3b8">⇢ ${conns} links</span>`;
+    }
+
+    function renderInspector(nodes) {
+      if (!selectedId || !nodes.has(selectedId)) return;
+      const item = nodes.get(selectedId);
+      const d = item.data;
+      const conns = (currentData.connections || []).filter(c => c.from === d.id || c.to === d.id);
+      let html = `<h2>Telemetry Inspector</h2><div class="card">`;
+      if (item.type === "star") {
+        html += `<span class="pill">★ STAR · PHYSICAL MACHINE</span>`;
+        html += `<strong style="font-size:1rem">${d.name}</strong>`;
+        html += `<div class="kv">ID: <strong>${d.id}</strong></div>`;
+        html += `<div class="kv">Status: <strong>${d.status || "unknown"}</strong> · Role: <strong>${d.role || "worker"}</strong></div>`;
+        if (d.specs) html += `<div class="kv">Specs: <strong>${d.specs}</strong></div>`;
+        if (d.region) html += `<div class="kv">Region: <strong>${d.region}</strong></div>`;
+        html += `<div class="kv">Orbiting Sessions (Planets): <strong>${(d.planets || []).length}</strong></div>`;
+      } else if (item.type === "planet") {
+        html += `<span class="pill" style="background:rgba(52,211,153,0.14);color:#34d399">● PLANET · RUNNING SESSION</span>`;
+        html += `<strong style="font-size:1rem">${d.name}</strong>`;
+        html += `<div class="kv">Host Star: <strong>${item.star.name}</strong></div>`;
+        html += `<div class="kv">Agent: <strong>${d.agent || "Agent"}</strong> · Status: <strong>${d.status}</strong></div>`;
+        if (d.task) html += `<div class="kv">Task: <strong>${d.task}</strong></div>`;
+        html += `<div class="kv">Environments (Satellites): <strong>${(d.satellites || []).length}</strong></div>`;
+      } else {
+        html += `<span class="pill" style="background:rgba(251,191,36,0.16);color:#fbbf24">◆ SATELLITE · ENVIRONMENT</span>`;
+        html += `<strong style="font-size:1rem">${d.name}</strong>`;
+        html += `<div class="kv">Session: <strong>${item.planet.name}</strong> on <strong>${item.star.name}</strong></div>`;
+        html += `<div class="kv">Kind: <strong>${d.kind}</strong> · Status: <strong>${d.status}</strong></div>`;
+        if (d.endpoint) html += `<div class="kv">Endpoint: <code>${d.endpoint}</code></div>`;
+      }
+      if (d.url) {
+        html += `<a class="link-btn" href="${d.url}" target="_blank" rel="noreferrer">Open Live Endpoint ↗</a>`;
+      }
+      html += `</div>`;
+
+      if (conns.length) {
+        html += `<h2>Connections (${conns.length})</h2><div class="conn-list">`;
+        for (const c of conns) {
+          html += `<div class="conn-item"><strong>${c.from}</strong> → <strong>${c.to}</strong><br/><span style="color:var(--muted)">${c.label || c.kind || "link"} · ${c.status || "active"}</span></div>`;
+        }
+        html += `</div>`;
+      }
+      inspector.innerHTML = html;
+    }
+
+    function render() {
+      const { nodes, starPositions, planetPositions, satPositions } = computePositions(currentData, tick);
+      worldLayer.innerHTML = "";
+      worldLayer.setAttribute("transform", `translate(${560 + pan.x}, ${340 + pan.y}) scale(${zoom}) translate(-560, -340)`);
+
+      // 1. Connections
+      for (const c of (currentData.connections || [])) {
+        const a = nodes.get(c.from), b = nodes.get(c.to);
+        if (!a || !b) continue;
+        const isMesh = c.kind === "mesh";
+        const stroke = c.status === "degraded" ? "#f59e0b" : isMesh ? "rgba(56,189,248,0.42)" : "rgba(167,139,250,0.55)";
+        worldLayer.appendChild(el("line", {
+          x1: a.x, y1: a.y, x2: b.x, y2: b.y,
+          stroke, "stroke-width": isMesh ? 1.8 : 1.3,
+          "stroke-dasharray": isMesh ? "6 6" : "3 4"
+        }));
+        if (c.label) {
+          const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+          worldLayer.appendChild(el("text", {
+            x: mx, y: my - 5, "text-anchor": "middle",
+            fill: "#94a3b8", "font-size": 9.5, "font-family": "Consolas, monospace"
+          }, c.label));
+        }
+      }
+
+      // 2. Orbit rings for Planets around Stars
+      for (const p of planetPositions) {
+        worldLayer.appendChild(el("circle", {
+          cx: p.cx, cy: p.cy, r: p.orbitR,
+          fill: "none", stroke: "rgba(148,163,184,0.14)", "stroke-dasharray": "3 5"
+        }));
+      }
+
+      // 3. Orbit rings for Satellites around Planets
+      for (const s of satPositions) {
+        worldLayer.appendChild(el("circle", {
+          cx: s.cx, cy: s.cy, r: s.orbitR,
+          fill: "none", stroke: "rgba(251,191,36,0.18)", "stroke-dasharray": "2 3"
+        }));
+      }
+
+      // 4. Stars (Physical Machines)
+      for (const sp of starPositions) {
+        const col = STAR_COLORS[sp.data.status] || "#38bdf8";
+        const g = el("g", { style: "cursor:pointer" });
+        g.addEventListener("click", (e) => { e.stopPropagation(); selectedId = sp.data.id; renderInspector(nodes); render(); });
+        g.addEventListener("dblclick", (e) => {
+          e.stopPropagation();
+          zoom = 1.65;
+          pan = { x: (560 - sp.x) * zoom, y: (340 - sp.y) * zoom };
+          render();
+        });
+        if (selectedId === sp.data.id) {
+          g.appendChild(el("circle", { cx: sp.x, cy: sp.y, r: sp.r + 10, fill: "none", stroke: "#ffffff", "stroke-width": 1.6, "stroke-dasharray": "4 3" }));
+        }
+        g.appendChild(el("circle", { cx: sp.x, cy: sp.y, r: sp.r, fill: col, opacity: 0.22, filter: "url(#starGlow)" }));
+        g.appendChild(el("circle", { cx: sp.x, cy: sp.y, r: sp.r * 0.72, fill: "#0a162b", stroke: col, "stroke-width": 2.4 }));
+        g.appendChild(el("circle", { cx: sp.x, cy: sp.y, r: sp.r * 0.34, fill: col }));
+        const pCount = (sp.data.planets || []).length;
+        g.appendChild(el("text", { x: sp.x, y: sp.y + sp.r + 15, "text-anchor": "middle", fill: "#f8fafc", "font-size": 11.5, "font-weight": 600 }, sp.data.name));
+        g.appendChild(el("text", { x: sp.x, y: sp.y + sp.r + 27, "text-anchor": "middle", fill: "#94a3b8", "font-size": 9.5 }, `${sp.data.status} · ${pCount} ${pCount === 1 ? "session" : "sessions"}`));
+        worldLayer.appendChild(g);
+      }
+
+      // 5. Planets (Running Sessions)
+      for (const pp of planetPositions) {
+        const col = PLANET_COLORS[pp.data.status] || "#60a5fa";
+        const g = el("g", { style: "cursor:pointer" });
+        g.addEventListener("click", (e) => { e.stopPropagation(); selectedId = pp.data.id; renderInspector(nodes); render(); });
+        if (selectedId === pp.data.id) {
+          g.appendChild(el("circle", { cx: pp.x, cy: pp.y, r: pp.r + 6, fill: "none", stroke: "#ffffff", "stroke-width": 1.4 }));
+        }
+        g.appendChild(el("circle", { cx: pp.x, cy: pp.y, r: pp.r + 3, fill: col, opacity: 0.22, filter: "url(#softGlow)" }));
+        g.appendChild(el("circle", { cx: pp.x, cy: pp.y, r: pp.r, fill: col, stroke: "#050b16", "stroke-width": 1.5 }));
+        g.appendChild(el("text", { x: pp.x, y: pp.y - pp.r - 6, "text-anchor": "middle", fill: "#e2e8f0", "font-size": 10.5, "font-weight": 500 }, pp.data.name));
+        worldLayer.appendChild(g);
+      }
+
+      // 6. Satellites (Environments around each session)
+      for (const sat of satPositions) {
+        const col = SAT_COLORS[sat.data.status] || "#fbbf24";
+        const g = el("g", { style: "cursor:pointer" });
+        g.addEventListener("click", (e) => { e.stopPropagation(); selectedId = sat.data.id; renderInspector(nodes); render(); });
+        const d = sat.r;
+        const pts = `${sat.x},${sat.y - d} ${sat.x + d},${sat.y} ${sat.x},${sat.y + d} ${sat.x - d},${sat.y}`;
+        if (selectedId === sat.data.id) {
+          g.appendChild(el("circle", { cx: sat.x, cy: sat.y, r: d + 4, fill: "none", stroke: "#ffffff", "stroke-width": 1.2 }));
+        }
+        g.appendChild(el("polygon", { points: pts, fill: col, stroke: "#050b16", "stroke-width": 1.1 }));
+        g.appendChild(el("text", { x: sat.x + d + 4, y: sat.y + 3, fill: "#cbd5e1", "font-size": 9, "font-family": "Consolas, monospace" }, sat.data.name));
+        worldLayer.appendChild(g);
+      }
+    }
+
+    function applyEditorText() {
+      try {
+        const parsed = JSON.parse(editor.value);
+        const err = validateData(parsed);
+        if (err) {
+          parseStatus.textContent = "✗ " + err;
+          parseStatus.className = "status-err";
+          return;
+        }
+        currentData = parsed;
+        parseStatus.textContent = "✓ Valid Galaxy View v1.0 schema";
+        parseStatus.className = "status-ok";
+        updateStats(currentData);
+        render();
+      } catch (e) {
+        parseStatus.textContent = "✗ JSON syntax error: " + e.message;
+        parseStatus.className = "status-err";
+      }
+    }
+
+    // Wire events
+    editor.value = JSON.stringify(PRESETS.demo, null, 2);
+    editor.addEventListener("input", applyEditorText);
+
+    document.getElementById("presetSelect").addEventListener("change", (e) => {
+      const p = PRESETS[e.target.value] || PRESETS.demo;
+      editor.value = JSON.stringify(p, null, 2);
+      selectedId = null;
+      applyEditorText();
+    });
+    document.getElementById("formatBtn").addEventListener("click", () => {
+      try { editor.value = JSON.stringify(JSON.parse(editor.value), null, 2); applyEditorText(); } catch {}
+    });
+    document.getElementById("copyBtn").addEventListener("click", () => {
+      navigator.clipboard?.writeText(editor.value);
+    });
+    document.getElementById("resetDataBtn").addEventListener("click", () => {
+      document.getElementById("presetSelect").value = "demo";
+      editor.value = JSON.stringify(PRESETS.demo, null, 2);
+      applyEditorText();
+    });
+    document.getElementById("toggleEditorBtn").addEventListener("click", (e) => {
+      const grid = document.getElementById("mainGrid");
+      grid.classList.toggle("hide-editor");
+      e.target.textContent = grid.classList.contains("hide-editor") ? "Show Schema" : "Hide Schema";
+    });
+    document.getElementById("toggleOrbitBtn").addEventListener("click", (e) => {
+      orbiting = !orbiting;
+      e.target.textContent = orbiting ? "Pause Orbits" : "Resume Orbits";
+    });
+    document.getElementById("zoomInBtn").addEventListener("click", () => { zoom = Math.min(3, +(zoom * 1.25).toFixed(2)); render(); });
+    document.getElementById("zoomOutBtn").addEventListener("click", () => { zoom = Math.max(0.45, +(zoom / 1.25).toFixed(2)); render(); });
+    document.getElementById("resetBtn").addEventListener("click", () => { zoom = 1; pan = { x: 0, y: 0 }; render(); });
+
+    svg.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      zoom = Math.max(0.45, Math.min(3, +(zoom * (e.deltaY < 0 ? 1.12 : 0.89)).toFixed(2)));
+      render();
+    }, { passive: false });
+    svg.addEventListener("mousedown", (e) => {
+      dragging = true; svg.classList.add("dragging");
+      dragStart = { x: e.clientX, y: e.clientY, px: pan.x, py: pan.y };
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      pan = { x: dragStart.px + (e.clientX - dragStart.x), y: dragStart.py + (e.clientY - dragStart.y) };
+      render();
+    });
+    window.addEventListener("mouseup", () => { dragging = false; svg.classList.remove("dragging"); });
+
+    updateStats(currentData);
+    render();
+    setInterval(() => { if (orbiting) { tick = (tick + 1) % 36000; render(); } }, 60);
+  </script>
+</body>
+</html>
